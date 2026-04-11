@@ -1,0 +1,84 @@
+name: xmxt_dist
+
+services:
+  mariadb:
+    container_name: xmxt_mariadb_dist
+    image: ${xmxt_mariadb_image}
+    restart: always
+    ports:
+      - ${DATABASE_PORT}:3306
+    volumes:
+      # 数据库数据持久化
+      - xmxt_dist_data_mariadb:/var/lib/mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${DATABASE_NAME}
+      - MYSQL_ROOT_HOST=%
+      - TZ=${TZ}
+    networks:
+      - xmxt_net
+
+  nginx:
+    container_name: xmxt_nginx_dist
+    image: ${xmxt_nginx_image}
+    restart: always
+    ports:
+      - ${SERVICE_PORT}:80
+      - "443:443"
+    environment:
+      - APP_MODE=dist
+      - API_V1_BASE_PATH=${API_V1_BASE_PATH}
+      - DATABASE_HOST=mariadb
+      - DATABASE_NAME=${DATABASE_NAME}
+      - DATABASE_NAME_V2=${DATABASE_NAME_V2}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_PORT=3306
+      - DATABASE_TABLE_PRE=${DATABASE_TABLE_PRE}
+      - SECURITY_TYPE=${SECURITY_TYPE}
+      - TENCENT_CAPTCHA_APP_ID=${TENCENT_CAPTCHA_APP_ID}
+      - TENCENT_CAPTCHA_APP_SECRET=${TENCENT_CAPTCHA_APP_SECRET}
+      - TENCENTCLOUD_SECRET_ID=${TENCENTCLOUD_SECRET_ID}
+      - TENCENTCLOUD_SECRET_KEY=${TENCENTCLOUD_SECRET_KEY}
+      - WX_APP_ID=${WX_APP_ID}
+      - WX_APP_SECRET=${WX_APP_SECRET}
+      - MAS_ECNAME=${MAS_ECNAME}
+      - MAS_APID=${MAS_APID}
+      - MAS_SECRETKEY=${MAS_SECRETKEY}
+      - MAS_SIGN=${MAS_SIGN}
+      - MAS_ADDSERIAL=${MAS_ADDSERIAL}
+      - MAS_TPLSMSURL=${MAS_TPLSMSURL}
+      - CZ_KEY=${CZ_KEY}
+      - MAX_UPLOAD_SIZE=${MAX_UPLOAD_SIZE}
+      - ADMIN_EMAIL=${ADMIN_EMAIL}
+      - ADMIN_EMAIL_AUTH_CODE=${ADMIN_EMAIL_AUTH_CODE}
+      - LOG_SEND_MAIL=${LOG_SEND_MAIL}
+      - TZ=${TZ}
+    volumes:
+      # ✅ 附件目录：保留宿主机路径映射，方便旧数据迁移和管理
+      # 请确保宿主机当前目录下有 attachments 文件夹，或者修改为绝对路径
+      - ./attachments:/usr/share/nginx/api/v0/attachments
+      - ./attachments:/usr/share/nginx/api/v1/attachments
+      
+      # 缓存持久化
+      - ./caches/v0:/usr/share/nginx/api/v0/cache
+      - ./caches/v1:/usr/share/nginx/api/v1/caches
+      
+      # 日志持久化
+      - ./logs/nginx:/etc/nginx/logs
+      - ./logs/php:/var/log/php84
+    depends_on:
+      - mariadb
+    networks:
+      - xmxt_net
+
+# 定义所有使用的命名卷
+volumes:
+  # 数据库卷
+  xmxt_dist_data_mariadb:
+  
+
+# 定义网络，确保服务间可以通过服务名通信
+networks:
+  xmxt_net:
+    driver: bridge

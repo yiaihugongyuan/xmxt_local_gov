@@ -1,0 +1,7 @@
+/attachments/
+/caches/
+/logs/
+/.env
+/.env.dist
+/.env.private.reg
+
