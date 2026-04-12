@@ -57,16 +57,16 @@ services:
     volumes:
       # ✅ 附件目录：保留宿主机路径映射，方便旧数据迁移和管理
       # 请确保宿主机当前目录下有 attachments 文件夹，或者修改为绝对路径
-      - ./attachments:/usr/share/nginx/api/v0/attachments
-      - ./attachments:/usr/share/nginx/api/v1/attachments
+      - ./volumes/attachments:/usr/share/nginx/api/v0/attachments
+      - ./volumes/attachments:/usr/share/nginx/api/v1/attachments
       
       # 缓存持久化
-      - ./caches/v0:/usr/share/nginx/api/v0/cache
-      - ./caches/v1:/usr/share/nginx/api/v1/caches
+      - ./volumes/caches/v0:/usr/share/nginx/api/v0/cache
+      - ./volumes/caches/v1:/usr/share/nginx/api/v1/caches
       
       # 日志持久化
-      - ./logs/nginx:/etc/nginx/logs
-      - ./logs/php:/var/log/php84
+      - ./volumes/logs/nginx:/etc/nginx/logs
+      - ./volumes/logs/php:/var/log/php84
     depends_on:
       - mariadb
     networks:

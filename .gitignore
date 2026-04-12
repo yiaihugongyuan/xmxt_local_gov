@@ -1,6 +1,6 @@
-/attachments/
-/caches/
-/logs/
+/volumes/attachments/
+/volumes/caches/
+/volumes/logs/
 /.env
 /.env.dist
 /.env.private.reg

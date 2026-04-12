@@ -74,15 +74,10 @@ create_and_set_dir() {
 }
 
 # -------------------------- 4. 初始化环境 --------------------------
-echo -e "${BLUE}[2/5] 初始化数据目录...${NC}"
+echo -e "${BLUE}[2/5] 在宿主机上初始化目录映射所需要的目录...${NC}"
 
-create_and_set_dir "./attachments"
-create_and_set_dir "./caches/v0"
-create_and_set_dir "./caches/v1"
-create_and_set_dir "./logs/nginx"
-create_and_set_dir "./logs/php"
-
-echo -e "${GREEN}✅ 目录初始化完成${NC}"
+create_and_set_dir "./volumes"
+echo -e "${GREEN}✅ 宿主机目录初始化完成${NC}"
 
 # -------------------------- 5. 端口配置 (可选) --------------------------
 SERVICE_PORT=80
