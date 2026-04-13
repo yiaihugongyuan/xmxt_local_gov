@@ -28,11 +28,11 @@ echo -e "${PURPLE}║                         ${CYAN}生产环境服务启动${P
 echo -e "${PURPLE}╚════════════════════════════════════════════════════════════════════════╝${NC}"
 
 # -------------------------- 1. 配置路径 --------------------------
-docker_dir="./"
+docker_dir=""
 common_env_file="${docker_dir}.env"
 dist_env_file="${docker_dir}.env.dist"
 private_reg_env_file="${docker_dir}.env.private.reg"
-compose_file="${docker_dir}compose-dist.up.yaml"
+compose_file="${docker_dir}compose.yaml"
 
 # --------------------------- 2. 镜像配置 --------------------------
 # 默认使用本地镜像
@@ -156,11 +156,11 @@ if [ "$image_mode_choice" = "2" ]; then
   # 将镜像名称暴露出来，供 compose 文件使用
   export xmxt_nginx_image
   export xmxt_mariadb_image
-  echo $xmxt_mariadb_image
-  echo $xmxt_nginx_image
+  echo -e "${BLUE}MariaDB 镜像: ${xmxt_mariadb_image}${NC}"
+  echo -e "${BLUE}Nginx 镜像: ${xmxt_nginx_image}${NC}"
   # 拉取镜像
   echo -e "${BLUE}[5/6] 正在从私服拉取镜像...${NC}"
-  if docker compose -f "$compose_file" --env-file "$common_env_file" --env-file "$dist_env_file" pull; then
+  if docker compose  --env-file "$common_env_file" --env-file "$dist_env_file" pull; then
     echo -e "${GREEN}✅ 镜像拉取成功${NC}"
   else
     echo -e "${RED}❌ 镜像拉取失败！请检查网络或镜像标签是否正确。${NC}"
@@ -178,14 +178,14 @@ export xmxt_mariadb_image
 # -------------------------- 6. 启动服务 --------------------------
 echo -e "${BLUE}[3/5] 正在停止旧服务并清理...${NC}"
 # 优雅停止旧容器，避免端口冲突
-docker compose -f "$compose_file" --env-file "$common_env_file" --env-file "$dist_env_file" down --remove-orphans 2>/dev/null || true
+docker compose  --env-file "$common_env_file" --env-file "$dist_env_file" down --remove-orphans 2>/dev/null || true
 
 echo -e "${BLUE}[4/5] 正在启动 Docker 服务...${NC}"
 echo -e "${CYAN}Compose 文件: ${compose_file}${NC}"
 echo -e "${CYAN}环境变量: ${common_env_file}, ${dist_env_file}${NC}"
 
 # 执行启动命令
-docker compose -f "$compose_file" --env-file "$common_env_file" --env-file "$dist_env_file" up -d
+docker compose  --env-file "$common_env_file" --env-file "$dist_env_file" up -d
 
 if [ $? -eq 0 ]; then
   echo -e "${GREEN}✅ 服务启动成功！${NC}"
@@ -197,7 +197,7 @@ fi
 # -------------------------- 7. 状态展示 --------------------------
 echo -e "\n${BLUE}服务状态：${NC}"
 echo -e "------------------------------------------------------------"
-docker compose -f "$compose_file" ps
+docker compose  ps
 echo -e "------------------------------------------------------------"
 
 echo -e "\n${GREEN}🎉 生产环境已就绪！${NC}"
