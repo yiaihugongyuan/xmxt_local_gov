@@ -9,6 +9,7 @@
 
 启动之前，需要把带.example 后缀的配置文件中的内容正确填写，然后把.example后缀去掉。
 然后，在终端运行 start_dist.sh 脚本。脚本接受一个参数作为拟启动的镜像的tag，如果没有参数，则默认为latest。
+本脚本默认拉取的镜像名称为xmxt_mariadb_dist和xmxt_nginx_dist。
 ## 3. 主要文件功能介绍
 1. start_dist.sh: 启动脚本，接受一个参数作为镜像的tag，如果没有参数，则默认为latest。
 2. docker-compose.yml: docker-compose配置文件，定义了启动的容器。
