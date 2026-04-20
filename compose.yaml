@@ -1,5 +1,7 @@
 name: xmxt_dist
-
+# 加载环境变量
+env_file:
+  - .env.dist
 services:
   mariadb:
     container_name: xmxt_mariadb_dist
@@ -54,7 +56,11 @@ services:
       - ADMIN_EMAIL_AUTH_CODE=${ADMIN_EMAIL_AUTH_CODE}
       - LOG_SEND_MAIL=${LOG_SEND_MAIL}
       - TZ=${TZ}
+      - SERVER_IP=${SERVER_IP}  # 传递IP到Nginx配置
+      - SERVER_DOMAIN=${SERVER_DOMAIN}
     volumes:
+      # 将nginx配置文件采用挂载的方式，方便动态修改
+      - ../nginx/nginx-${APP_MODE}.conf:/etc/nginx/nginx.conf
       # ✅ 附件目录：保留宿主机路径映射，方便旧数据迁移和管理
       # 请确保宿主机当前目录下有 attachments 文件夹，或者修改为绝对路径
       - ./volumes/attachments:/usr/share/nginx/api/v0/attachments
@@ -67,10 +73,32 @@ services:
       # 日志持久化
       - ./volumes/logs/nginx:/etc/nginx/logs
       - ./volumes/logs/php:/var/log/php84
+
+      # 证书持久化
+      - ./volumes/certs:/etc/letsencrypt # 挂载证书卷
+      - ./volumes/www-vol:/var/www/certbot # 挂载验证文件目录
     depends_on:
       - mariadb
     networks:
       - xmxt_net
+
+# Certbot 服务（自动申请/续期IP证书）
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    volumes:
+      - ./volumes/certs:/etc/letsencrypt # 共享证书卷
+      - ./volumes/www-vol:/var/www/certbot # 共享验证文件目录
+    # 核心命令：为IP申请证书（关键！）
+    command: >
+      certonly --standalone
+      --non-interactive
+      --agree-tos
+      --email ${CERT_EMAIL}
+      --preferred-challenges http
+      -d ${SERVER_IP}
+    depends_on:
+      - nginx
 
 # 定义所有使用的命名卷
 volumes:
