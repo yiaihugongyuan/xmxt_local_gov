@@ -141,7 +141,10 @@ if [ "$image_mode_choice" = "2" ]; then
   fi
 
   echo -e "${GREEN}✅ 私服配置加载成功: ${REGISTRY_URL}${NC}"
-  
+  echo -e "${GREEN}✅ 私服配置: ${REGISTRY_URL}${NC}"
+  echo -e "${BLUE}用户名: ${REGISTRY_USER}${NC}"
+  echo -e "${BLUE}密码: ${REGISTRY_PASS}${NC}"
+
   # 登录私服
   echo -e "${BLUE}[4/6] 正在登录私有仓库...${NC}"
   if echo "$REGISTRY_PASS" | docker login "$REGISTRY_URL" -u "$REGISTRY_USER" --password-stdin > /dev/null 2>&1; then
