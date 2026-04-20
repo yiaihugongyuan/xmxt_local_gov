@@ -89,14 +89,12 @@ services:
       - ./volumes/www-vol:/var/www/certbot # 共享验证文件目录
     # 核心命令：为IP申请证书（关键！）
     command: >
-      certonly --standalone
+      certonly --webroot
       --non-interactive
       --agree-tos
       --email ${CERT_EMAIL}
-      --preferred-challenges http
+      -w /var/www/certbot
       -d ${HOST_NAME}
-    depends_on:
-      - nginx
 
 # 定义所有使用的命名卷
 volumes:
