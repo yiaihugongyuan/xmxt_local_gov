@@ -94,7 +94,7 @@ services:
       --agree-tos
       --email ${CERT_EMAIL}
       --preferred-challenges http
-      -d ${SERVER_IP}
+      -d ${HOST_NAME}
     depends_on:
       - nginx
 
