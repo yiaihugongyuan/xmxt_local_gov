@@ -1,7 +1,6 @@
 name: xmxt_dist
 # 加载环境变量
-env_file:
-  - .env.dist
+
 services:
   mariadb:
     container_name: xmxt_mariadb_dist
@@ -56,8 +55,7 @@ services:
       - ADMIN_EMAIL_AUTH_CODE=${ADMIN_EMAIL_AUTH_CODE}
       - LOG_SEND_MAIL=${LOG_SEND_MAIL}
       - TZ=${TZ}
-      - SERVER_IP=${SERVER_IP}  # 传递IP到Nginx配置
-      - SERVER_DOMAIN=${SERVER_DOMAIN}
+      - HOST_NAME=${HOST_NAME}
     volumes:
       # 将nginx配置文件采用挂载的方式，方便动态修改
       - ../nginx/nginx-${APP_MODE}.conf:/etc/nginx/nginx.conf
