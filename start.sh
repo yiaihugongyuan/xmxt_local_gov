@@ -135,7 +135,7 @@ if [ "$image_mode_choice" = "2" ]; then
     fi
   done < <(cat "$private_reg_env_file" | tr -d '\r')
 
-  if [ -z "$REGISTRY_URL" ] || [ -z "$REGISTRY_USER" ] || [ -z "$REGISTRY_PASS" ]||[-z "$REGISTRY_PROJECT"]; then
+  if [ -z "$REGISTRY_URL" ] || [ -z "$REGISTRY_USER" ] || [ -z "$REGISTRY_PASS" ] || [ -z "$REGISTRY_PROJECT" ]; then
     echo -e "${RED}❌ 错误：私服配置不完整 (需 REGISTRY_URL, USER, PASS,PROJECT)${NC}"
     exit 1
   fi
