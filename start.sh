@@ -142,8 +142,6 @@ if [ "$image_mode_choice" = "2" ]; then
 
   echo -e "${GREEN}✅ 私服配置加载成功: ${REGISTRY_URL}${NC}"
   echo -e "${GREEN}✅ 私服配置: ${REGISTRY_URL}${NC}"
-  echo -e "${BLUE}用户名: ${REGISTRY_USER}${NC}"
-  echo -e "${BLUE}密码: ${REGISTRY_PASS}${NC}"
 
   # 登录私服
   echo -e "${BLUE}[4/6] 正在登录私有仓库...${NC}"
