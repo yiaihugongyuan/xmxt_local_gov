@@ -58,7 +58,7 @@ services:
       - HOST_NAME=${HOST_NAME}
     volumes:
       # 将nginx配置文件采用挂载的方式，方便动态修改
-      - ../nginx/nginx-${APP_MODE}.conf:/etc/nginx/nginx.conf
+      - ./nginx-${APP_MODE}.conf:/etc/nginx/nginx.conf
       # ✅ 附件目录：保留宿主机路径映射，方便旧数据迁移和管理
       # 请确保宿主机当前目录下有 attachments 文件夹，或者修改为绝对路径
       - ./volumes/attachments:/usr/share/nginx/api/v0/attachments
