@@ -82,7 +82,7 @@ services:
 
 # Certbot 服务（自动申请/续期IP证书）
   certbot:
-    image: certbot/certbot:latest
+    image: docker.m.daocloud.io/certbot/certbot:latest
     restart: unless-stopped
     volumes:
       - ./volumes/certs:/etc/letsencrypt # 共享证书卷
