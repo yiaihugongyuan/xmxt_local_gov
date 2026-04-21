@@ -83,7 +83,7 @@ services:
 # Certbot 服务（自动申请/续期IP证书）
   certbot:
     image: docker.m.daocloud.io/certbot/certbot:latest
-    restart: unless-stopped
+    restart: no
     volumes:
       - ./volumes/certs:/etc/letsencrypt # 共享证书卷
       - ./volumes/www-vol:/var/www/certbot # 共享验证文件目录
