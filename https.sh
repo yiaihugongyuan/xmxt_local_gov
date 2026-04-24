@@ -15,7 +15,7 @@ echo -e "${BLUE}开始申请证书...${NC}"
 if [ -f ".env.https" ]; then
   export $(grep -v '^#' .env.https | xargs)
   echo -e "${BLUE}将为${YELLOW}${DOMAIN_NAME}${NC}${BLUE}申请证书${NC}"
-  docker run  -it --rm -v ./volumes/letsencrypt:/etc/letsencrypt certbot/certbot certonly --standalone  -d ${DOMAIN_NAME} --email ${DOMAIN_EMAIL} --agree-tos
+  docker run  -it --rm -p 80:80  -v ./volumes/letsencrypt:/etc/letsencrypt certbot/certbot certonly --standalone  -d ${DOMAIN_NAME} --email ${DOMAIN_EMAIL} --agree-tos
   exit 0
 else
   echo "警告：.env.https 文件不存在，无法加载环境变量"
