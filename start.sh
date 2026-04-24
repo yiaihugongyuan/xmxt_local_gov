@@ -161,6 +161,7 @@ if [ "$image_mode_choice" = "2" ]; then
   # 将镜像名称暴露出来，供 compose 文件使用
   export xmxt_nginx_image
   export xmxt_mariadb_image
+  export nginx_conf
   echo -e "${BLUE}MariaDB 镜像: ${xmxt_mariadb_image}${NC}"
   echo -e "${BLUE}Nginx 镜像: ${xmxt_nginx_image}${NC}"
   # 拉取镜像
