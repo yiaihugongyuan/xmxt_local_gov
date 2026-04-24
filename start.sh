@@ -194,6 +194,7 @@ if [[ "$https_choice" =~ ^[Yy]$ ]]; then
   chmod  +x ./https.sh
   ./https.sh
   fi
+  export $(grep -v '^#' $https_env_file | xargs)
   # 检查证书文件是否存在
   https_perm_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/fullchain.pem'
   https_key_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/privkey.pem'
