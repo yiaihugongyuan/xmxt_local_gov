@@ -58,51 +58,34 @@ services:
       - HOST_NAME=${HOST_NAME}
     volumes:
       # 将nginx配置文件采用挂载的方式，方便动态修改
-      - ./nginx-${APP_MODE}.conf:/etc/nginx/nginx.conf
+      - ./${nginx_conf}:/etc/nginx/nginx.conf
       # ✅ 附件目录：保留宿主机路径映射，方便旧数据迁移和管理
       # 请确保宿主机当前目录下有 attachments 文件夹，或者修改为绝对路径
       - ./volumes/attachments:/usr/share/nginx/api/v0/attachments
       - ./volumes/attachments:/usr/share/nginx/api/v1/attachments
-      
+
       # 缓存持久化
       - ./volumes/caches/v0:/usr/share/nginx/api/v0/cache
       - ./volumes/caches/v1:/usr/share/nginx/api/v1/caches
-      
+
       # 日志持久化
       - ./volumes/logs/nginx:/etc/nginx/logs
       - ./volumes/logs/php:/var/log/php84
 
       # 证书持久化
       - ./volumes/certs:/etc/letsencrypt # 挂载证书卷
-      - ./volumes/www-vol:/var/www/certbot # 挂载验证文件目录
+      - ./volumes/www-vol:/var/www/certbot # 刷新证书需要用到的挂载验证文件目录
     depends_on:
       - mariadb
     networks:
       - xmxt_net
 
-# Certbot 服务（自动申请/续期IP证书）
-  certbot:
-    image: docker.m.daocloud.io/certbot/certbot:latest
-    restart: no
-    volumes:
-      - ./volumes/certs:/etc/letsencrypt # 共享证书卷
-      - ./volumes/www-vol:/var/www/certbot # 共享验证文件目录
-    # 核心命令：为IP申请证书（关键！）
-    command: >
-      certonly --webroot
-      --non-interactive
-      --agree-tos
-      --email ${CERT_EMAIL}
-      -w /var/www/certbot
-      -d ${HOST_NAME}
-
 # 定义所有使用的命名卷
 volumes:
   # 数据库卷
   xmxt_dist_data_mariadb:
-  
 
-# 定义网络，确保服务间可以通过服务名通信
+    # 定义网络，确保服务间可以通过服务名通信
 networks:
   xmxt_net:
     driver: bridge

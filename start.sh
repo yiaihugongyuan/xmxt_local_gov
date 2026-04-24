@@ -22,6 +22,9 @@ cd "$script_dir" || exit 1
 
 # 从命令行参数获取 tag，如果没有则默认为 latest
 TAG=${1:-latest}
+# 预置配置
+https_choice='n'
+nginx_conf='nginx-dist.conf';
 
 echo -e "${PURPLE}╔════════════════════════════════════════════════════════════════════════╗"
 echo -e "${PURPLE}║                         ${CYAN}生产环境服务启动${PURPLE}                               ║"
@@ -33,13 +36,14 @@ common_env_file="${docker_dir}.env"
 dist_env_file="${docker_dir}.env.dist"
 private_reg_env_file="${docker_dir}.env.private.reg"
 compose_file="${docker_dir}compose.yaml"
+https_env_file="${docker_dir}.env.https"
 
 # --------------------------- 2. 镜像配置 --------------------------
 # 默认使用本地镜像
 xmxt_mariadb_image="xmxt_mariadb_dist:${TAG}"
 xmxt_nginx_image="xmxt_nginx_dist:${TAG}"
 # -------------------------- 3. 前置检查 --------------------------
-echo -e "${BLUE}[1/5] 检查配置文件...${NC}"
+echo -e "${BLUE}[1/8] 检查配置文件...${NC}"
 
 check_file() {
   if [ ! -f "$1" ]; then
@@ -74,7 +78,7 @@ create_and_set_dir() {
 }
 
 # -------------------------- 4. 初始化环境 --------------------------
-echo -e "${BLUE}[2/5] 在宿主机上初始化目录映射所需要的目录...${NC}"
+echo -e "${BLUE}[2/8] 在宿主机上初始化目录映射所需要的目录...${NC}"
 
 create_and_set_dir "./volumes"
 echo -e "${GREEN}✅ 宿主机目录初始化完成${NC}"
@@ -106,7 +110,7 @@ fi
 export SERVICE_PORT
 echo -e "${BLUE}服务将暴露在端口: ${YELLOW}${SERVICE_PORT}${NC}"
 
-# -------------------------- 5. 选择镜像来源 (核心逻辑) --------------------------
+# -------------------------- 6. 选择镜像来源 (核心逻辑) --------------------------
 echo -e "\n${PURPLE}请选择镜像来源模式：${NC}"
 echo -e "${YELLOW}  1) 本地构建 (Local Build)${NC} - 使用本机已构建的镜像"
 echo -e "${YELLOW}  2) 私有仓库 (Private Registry)${NC} - 从私服拉取最新镜像"
@@ -116,7 +120,7 @@ USE_REGISTRY=false
 
 if [ "$image_mode_choice" = "2" ]; then
   USE_REGISTRY=true
-  echo -e "${BLUE}[3/6] 正在加载私有仓库配置...${NC}"
+  echo -e "${BLUE}[3/8] 正在加载私有仓库配置...${NC}"
   
   if [ ! -f "$private_reg_env_file" ]; then
     echo -e "${RED}❌ 错误：未找到私有仓库配置文件 ${private_reg_env_file}${NC}"
@@ -144,7 +148,7 @@ if [ "$image_mode_choice" = "2" ]; then
   echo -e "${GREEN}✅ 私服配置: ${REGISTRY_URL}${NC}"
 
   # 登录私服
-  echo -e "${BLUE}[4/6] 正在登录私有仓库...${NC}"
+  echo -e "${BLUE}[4/8] 正在登录私有仓库...${NC}"
   if echo "$REGISTRY_PASS" | docker login "$REGISTRY_URL" -u "$REGISTRY_USER" --password-stdin > /dev/null 2>&1; then
     echo -e "${GREEN}✅ 登录成功${NC}"
   else
@@ -160,7 +164,7 @@ if [ "$image_mode_choice" = "2" ]; then
   echo -e "${BLUE}MariaDB 镜像: ${xmxt_mariadb_image}${NC}"
   echo -e "${BLUE}Nginx 镜像: ${xmxt_nginx_image}${NC}"
   # 拉取镜像
-  echo -e "${BLUE}[5/6] 正在从私服拉取镜像...${NC}"
+  echo -e "${BLUE}[5/8] 正在从私服拉取镜像...${NC}"
   if docker compose  --env-file "$common_env_file" --env-file "$dist_env_file" pull; then
     echo -e "${GREEN}✅ 镜像拉取成功${NC}"
   else
@@ -171,17 +175,39 @@ if [ "$image_mode_choice" = "2" ]; then
     fi
   fi
 else
-  echo -e "${BLUE}[3/6] 已选择使用本地镜像，跳过拉取步骤。${NC}"
+  echo -e "${BLUE}[3/8] 已选择使用本地镜像，跳过拉取步骤。${NC}"
 fi
 # 将镜像名称暴露出来，供 compose 文件使用
 export xmxt_nginx_image
 export xmxt_mariadb_image
-# -------------------------- 6. 启动服务 --------------------------
-echo -e "${BLUE}[3/5] 正在停止旧服务并清理...${NC}"
+# -------------------------- 7. https 配置 (可选) --------------------------
+# 询问用户是否启用 HTTPS
+read -p "是否启用 HTTPS？(y/n) (默认 n): " https_choice
+if [[ "$https_choice" =~ ^[Yy]$ ]]; then
+# 再询问是否申请证书？
+  read -p "是否需要申请证书？(y/n) (默认 n): " cert_choice
+  if [[ "$cert_choice" =~ ^[Yy]$ ]]; then 
+  # 检查https配置文件
+  check_file "$https_env_file"
+  # 运行 https.sh 脚本
+  chmod  -x ./https.sh
+  ./https.sh
+  fi
+  # 检查证书文件是否存在
+  https_perm_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/fullchain.pem'
+  https_key_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/privkey.pem'
+  check_file "$https_cert_file"
+  check_file "$https_key_file"
+  nginx_conf='nginx-https.conf'
+fi
+# 将配置文件路径暴露出来，供 compose 文件使用
+export nginx_conf
+# -------------------------- 8. 启动服务 --------------------------
+echo -e "${BLUE}[7/8] 正在停止旧服务并清理...${NC}"
 # 优雅停止旧容器，避免端口冲突
 docker compose  --env-file "$common_env_file" --env-file "$dist_env_file" down --remove-orphans 2>/dev/null || true
 
-echo -e "${BLUE}[4/5] 正在启动 Docker 服务...${NC}"
+echo -e "${BLUE}[8/8] 正在启动 Docker 服务...${NC}"
 echo -e "${CYAN}Compose 文件: ${compose_file}${NC}"
 echo -e "${CYAN}环境变量: ${common_env_file}, ${dist_env_file}${NC}"
 

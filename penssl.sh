@@ -1,1 +1,0 @@
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout volumes/certs/live/y.hgzsw.com/privkey.pem  -out volumes/certs/live/y.hgzsw.com/fullchain.pem  -subj "/CN=y.hgzsw.com"
