@@ -73,7 +73,7 @@ services:
       - ./volumes/logs/php:/var/log/php84
 
       # 证书持久化
-      - ./volumes/certs:/etc/letsencrypt # 挂载证书卷
+      - ./volumes/letsencrypt:/etc/letsencrypt # 挂载证书卷
       - ./volumes/www-vol:/var/www/certbot # 刷新证书需要用到的挂载验证文件目录
     depends_on:
       - mariadb
