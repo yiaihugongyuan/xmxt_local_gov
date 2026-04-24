@@ -4,6 +4,7 @@
 /.env.dist
 /.env.private.reg
 /.env.https
+/nginx-https.conf
 
 # 忽略所有目录下的 .DS_Store 文件
 .DS_Store
