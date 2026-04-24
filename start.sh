@@ -194,7 +194,31 @@ if [[ "$https_choice" =~ ^[Yy]$ ]]; then
   chmod  +x ./https.sh
   ./https.sh
   fi
-  export $(grep -v '^#' $https_env_file | xargs)
+  if [ -f "$https_env_file" ]; then
+  echo -e "${BLUE}正在加载 HTTPS 配置...${NC}"
+  # 1. 去除注释 (#) 和空行
+  # 2. 去除可能的 Windows 回车符 (\r)
+  # 3. 逐行读取并 export
+  while IFS= read -r line; do
+    # 跳过空行和注释
+    [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
+    
+    # 去除行首尾空白
+    line=$(echo "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    
+    # 导出变量
+    export "$line"
+  done < <(sed 's/\r$//' "$https_env_file")
+  
+  # 验证关键变量是否加载成功
+  if [ -z "$DOMAIN_NAME" ]; then
+    echo -e "${RED}❌ 错误：未能从 $https_env_file 中读取到 DOMAIN_NAME${NC}"
+    exit 1
+  fi
+else
+  echo -e "${RED}❌ 错误：HTTPS 配置文件 $https_env_file 不存在${NC}"
+  exit 1
+fi
   # 检查证书文件是否存在
   https_perm_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/fullchain.pem'
   https_key_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/privkey.pem'
