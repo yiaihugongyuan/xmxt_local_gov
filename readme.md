@@ -17,8 +17,12 @@
 
 ### https配置和证书申请
 
-1. 配置参数。如果系统需要 https 服务，在首次启动前，需先申请证书。本系统采用 Let's Encrypt 提供的免费证书。请确保.env.https 文件中的域名参数正确。申请证书的时候，需要 80 端口开放，否则会申请失败。将.env.https.example文件复制一份，并命名为.env.https,并把重要参数填写进去。
-2. 申请证书。运行 https.sh 脚本，将申请到的证书保存在到 volumes/certs 目录下。
+1. 配置参数。如果系统需要 https 服务，在首次启动前，需先申请证书。本系统采用 Let's Encrypt 提供的免费证书。请确保.env.https 文件中的域名参数正确。
+
+* 将.env.https.example文件复制一份，并命名为.env.https,并把重要参数填写进去。
+* 将.nginx-https.conf.example文件复制一份，并命名为.nginx-https.conf,并把内部的域名改一下填写进去。
+
+2. 申请证书。运行 https.sh 脚本，将申请到的证书保存在到 volumes/letscncrypt 目录下。
 
 ## 启动方式
 
