@@ -191,7 +191,7 @@ if [[ "$https_choice" =~ ^[Yy]$ ]]; then
   # 检查https配置文件
   check_file "$https_env_file"
   # 运行 https.sh 脚本
-  chmod  -x ./https.sh
+  chmod  +x ./https.sh
   ./https.sh
   fi
   # 检查证书文件是否存在
