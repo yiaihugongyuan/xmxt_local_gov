@@ -196,7 +196,7 @@ if [[ "$https_choice" =~ ^[Yy]$ ]]; then
   # 检查证书文件是否存在
   https_perm_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/fullchain.pem'
   https_key_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/privkey.pem'
-  check_file "$https_cert_file"
+  check_file "$https_perm_file"
   check_file "$https_key_file"
   nginx_conf='nginx-https.conf'
 fi
