@@ -74,7 +74,7 @@ services:
 
       # 证书持久化
       - ./volumes/letsencrypt:/etc/letsencrypt # 挂载证书卷
-      - ./volumes/www-vol:/var/www/certbot # 刷新证书需要用到的挂载验证文件目录
+      - ./volumes/www-vol:/var/www/certbot # 申请和刷新证书需要用这个目录挂载
     depends_on:
       - mariadb
     networks:

@@ -24,7 +24,10 @@ cd "$script_dir" || exit 1
 TAG=${1:-latest}
 # 预置配置
 https_choice='n'
-nginx_conf='nginx-dist.conf';
+nginx_dist_conf='nginx-dist.conf';
+nginx_cert_conf='nginx-cert.conf';
+nginx_https_conf='nginx-https.conf';
+nginx_conf=$nginx_dist_conf;
 
 echo -e "${PURPLE}╔════════════════════════════════════════════════════════════════════════╗"
 echo -e "${PURPLE}║                         ${CYAN}生产环境服务启动${PURPLE}                               ║"
@@ -110,7 +113,111 @@ fi
 export SERVICE_PORT
 echo -e "${BLUE}服务将暴露在端口: ${YELLOW}${SERVICE_PORT}${NC}"
 
-# -------------------------- 6. 选择镜像来源 (核心逻辑) --------------------------
+# -------------------------- 6. https 配置 (可选) --------------------------
+# 询问用户是否启用 HTTPS
+read -p "是否启用 HTTPS？(y/n) (默认 n): " https_choice
+if [[ "$https_choice" =~ ^[Yy]$ ]]; then
+  
+  # 1. 加载 HTTPS 环境变量 (无论是否新申请，都需要域名信息)
+  if [ -f "$https_env_file" ]; then
+    echo -e "${BLUE}正在加载 HTTPS 配置...${NC}"
+    while IFS= read -r line; do
+      [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
+      line=$(echo "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+      export "$line"
+    done < <(sed 's/\r$//' "$https_env_file")
+    
+    if [ -z "$DOMAIN_NAME" ]; then
+      echo -e "${RED}❌ 错误：未能从 $https_env_file 中读取到 DOMAIN_NAME${NC}"
+      exit 1
+    fi
+  else
+    echo -e "${RED}❌ 错误：HTTPS 配置文件 $https_env_file 不存在${NC}"
+    exit 1
+  fi
+
+  # 2. 询问是否申请/更新证书
+  read -p "是否需要申请/更新证书？(y/n) (默认 n): " cert_choice
+  if [[ "$cert_choice" =~ ^[Yy]$ ]]; then 
+    
+    echo -e "${BLUE}[HTTPS] 正在通过临时 Nginx 容器申请证书...${NC}"
+    
+    # 确保存放验证文件的目录存在
+    mkdir -p ./volumes/www-vol/.well-known/acme-challenge
+    chmod -R 777 ./volumes/www-vol
+
+    # --- 步骤 A: 临时启动 Nginx 容器 ---
+    # 使用 nginx-cert.conf，映射 80 端口和验证目录
+    TEMP_NGINX_NAME="temp-certbot-nginx"
+    
+    # 先停止可能存在的同名临时容器
+    docker stop $TEMP_NGINX_NAME 2>/dev/null || true
+    docker rm $TEMP_NGINX_NAME 2>/dev/null || true
+
+    echo -e "${CYAN}-> 启动临时 Nginx 用于验证...${NC}"
+    docker run -d --name $TEMP_NGINX_NAME \
+      -p 80:80 \
+      -v "$(pwd)/nginx-cert.conf:/etc/nginx/nginx.conf:ro" \
+      -v "$(pwd)/volumes/www-vol:/var/www/certbot" \
+      nginx:alpine
+
+    # 等待 Nginx 启动
+    sleep 2
+    
+    # 检查临时容器是否正常运行
+    if ! docker ps | grep -q $TEMP_NGINX_NAME; then
+      echo -e "${RED}❌ 临时 Nginx 启动失败，请检查日志: docker logs $TEMP_NGINX_NAME${NC}"
+      exit 1
+    fi
+
+    # --- 步骤 B: 运行 Certbot (Webroot 模式) ---
+    echo -e "${CYAN}-> 正在请求 Let's Encrypt 证书...${NC}"
+    docker run -it --rm \
+      -v ./volumes/letsencrypt:/etc/letsencrypt \
+      -v ./volumes/www-vol:/var/www/certbot \
+      certbot/certbot certonly --webroot \
+      -w /var/www/certbot \
+      -d ${DOMAIN_NAME} \
+      --email ${DOMAIN_EMAIL} \
+      --agree-tos \
+      --non-interactive # 加上非交互模式，避免脚本卡住
+
+    CERTBOT_EXIT_CODE=$?
+
+    # --- 步骤 C: 清理临时 Nginx 容器 ---
+    echo -e "${CYAN}-> 清理临时 Nginx 容器...${NC}"
+    docker stop $TEMP_NGINX_NAME
+    docker rm $TEMP_NGINX_NAME
+
+    if [ $CERTBOT_EXIT_CODE -ne 0 ]; then
+      echo -e "${RED}❌ 证书申请失败！${NC}"
+      echo -e "${YELLOW}提示：请检查域名解析是否正确指向本机，以及防火墙是否开放 80 端口。${NC}"
+      exit 1
+    fi
+    
+    echo -e "${GREEN}✅ 证书申请成功！${NC}"
+  fi
+
+  # 3. 验证证书文件是否存在 (无论是新申请的还是旧的)
+  https_perm_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/fullchain.pem'
+  https_key_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/privkey.pem'
+  
+  if [ ! -f "$https_perm_file" ] || [ ! -f "$https_key_file" ]; then
+    echo -e "${RED}❌ 错误：证书文件不存在，无法启用 HTTPS。${NC}"
+    echo -e "${YELLOW}请重新运行脚本并选择申请证书。${NC}"
+    exit 1
+  fi
+
+  # 4. 设置最终使用的配置文件为 HTTPS 版本
+  nginx_conf='nginx-https.conf'
+  echo -e "${GREEN}✅ HTTPS 配置已就绪，将使用 ${nginx_conf}${NC}"
+fi
+
+# 将配置文件路径暴露出来，供 compose 文件使用
+export nginx_conf
+
+
+# -------------------------- 7. 下载镜像 (核心逻辑) --------------------------
 echo -e "\n${PURPLE}请选择镜像来源模式：${NC}"
 echo -e "${YELLOW}  1) 本地构建 (Local Build)${NC} - 使用本机已构建的镜像"
 echo -e "${YELLOW}  2) 私有仓库 (Private Registry)${NC} - 从私服拉取最新镜像"
@@ -181,53 +288,6 @@ fi
 # 将镜像名称暴露出来，供 compose 文件使用
 export xmxt_nginx_image
 export xmxt_mariadb_image
-# -------------------------- 7. https 配置 (可选) --------------------------
-# 询问用户是否启用 HTTPS
-read -p "是否启用 HTTPS？(y/n) (默认 n): " https_choice
-if [[ "$https_choice" =~ ^[Yy]$ ]]; then
-# 再询问是否申请证书？
-  read -p "是否需要申请证书？(y/n) (默认 n): " cert_choice
-  if [[ "$cert_choice" =~ ^[Yy]$ ]]; then 
-  # 检查https配置文件
-  check_file "$https_env_file"
-  # 运行 https.sh 脚本
-  chmod  +x ./https.sh
-  ./https.sh
-  fi
-  if [ -f "$https_env_file" ]; then
-  echo -e "${BLUE}正在加载 HTTPS 配置...${NC}"
-  # 1. 去除注释 (#) 和空行
-  # 2. 去除可能的 Windows 回车符 (\r)
-  # 3. 逐行读取并 export
-  while IFS= read -r line; do
-    # 跳过空行和注释
-    [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
-    
-    # 去除行首尾空白
-    line=$(echo "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-    
-    # 导出变量
-    export "$line"
-  done < <(sed 's/\r$//' "$https_env_file")
-  
-  # 验证关键变量是否加载成功
-  if [ -z "$DOMAIN_NAME" ]; then
-    echo -e "${RED}❌ 错误：未能从 $https_env_file 中读取到 DOMAIN_NAME${NC}"
-    exit 1
-  fi
-else
-  echo -e "${RED}❌ 错误：HTTPS 配置文件 $https_env_file 不存在${NC}"
-  exit 1
-fi
-  # 检查证书文件是否存在
-  https_perm_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/fullchain.pem'
-  https_key_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/privkey.pem'
-  check_file "$https_perm_file"
-  check_file "$https_key_file"
-  nginx_conf='nginx-https.conf'
-fi
-# 将配置文件路径暴露出来，供 compose 文件使用
-export nginx_conf
 # -------------------------- 8. 启动服务 --------------------------
 echo -e "${BLUE}[7/8] 正在停止旧服务并清理...${NC}"
 # 优雅停止旧容器，避免端口冲突
