@@ -213,6 +213,8 @@ if [[ "$https_choice" =~ ^[Yy]$ ]]; then
   # 4. 设置最终使用的配置文件为 HTTPS 版本
   nginx_conf='nginx-https.conf'
   echo -e "${GREEN}✅ HTTPS 配置已就绪，将使用 ${nginx_conf}${NC}"
+  # 5. 让证书续期脚本可执行
+  chmod +x renewhttps.sh
 fi
 
 # 将配置文件路径暴露出来，供 compose 文件使用
