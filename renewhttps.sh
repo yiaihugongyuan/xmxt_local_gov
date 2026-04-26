@@ -17,18 +17,13 @@ fi
 
 echo "[$(date)] 开始检查证书续期..."
 
-docker run -it --rm \
-    -v ./volumes/letsencrypt:/etc/letsencrypt \ 
-    -v ./volumes/www-vol:/var/www/certbot certbot/certbot renew \
-    --webroot  -w /var/www/certbot \ 
-    --non-interactive \
-    --quiet \
-    --post-hook "docker  exec xmxt_nginx_dist nginx -s reload"
+docker run -it --rm -v ./volumes/letsencrypt:/etc/letsencrypt -v ./volumes/www-vol:/var/www/certbot certbot/certbot renew --webroot  -w /var/www/certbot --quiet
 
 EXIT_CODE=$?
 
 if [ $EXIT_CODE -eq 0 ]; then
   echo "[$(date)] ✅ 证书检查/续期完成。"
+  docker exec xmxt_nginx_dist nginx -s reload
 else
   echo "[$(date)] ❌ 证书续期失败，退出码: $EXIT_CODE" >&2
 fi
