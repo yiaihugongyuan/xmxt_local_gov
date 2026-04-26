@@ -1,0 +1,1 @@
+export default [{"value":1,"label":"独资"},{"value":2,"label":"合资"},{"value":3,"label":"合作"},{"value":4,"label":"技术转让"},{"value":5,"label":"补偿贸易（回购）"},{"value":6,"label":"并购"},{"value":7,"label":"BOT"},{"value":8,"label":"PPP"},{"value":999,"label":"其他"}]

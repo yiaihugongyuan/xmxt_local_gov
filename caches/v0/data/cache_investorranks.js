@@ -1,0 +1,1 @@
+export default [{"value":1,"label":"普通企业"},{"value":2,"label":"上市公司"},{"value":3,"label":"央企直接投资"},{"value":4,"label":"境外世界500强"},{"value":5,"label":"中国民营500强"},{"value":6,"label":"高新技术企业"}]

@@ -1,0 +1,1 @@
+export default [{"value":1,"label":"前期掌握"},{"value":2,"label":"重点跟踪"},{"value":3,"label":"考察互访"},{"value":4,"label":"评审论证"},{"value":5,"label":"组织签约"}]
