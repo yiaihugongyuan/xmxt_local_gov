@@ -17,7 +17,7 @@ fi
 
 echo "[$(date)] 开始检查证书续期..."
 
-docker run -it --rm -v ./volumes/letsencrypt:/etc/letsencrypt -v ./volumes/www-vol:/var/www/certbot certbot/certbot renew --webroot  -w /var/www/certbot --quiet
+docker run  --rm -v ./volumes/letsencrypt:/etc/letsencrypt -v ./volumes/www-vol:/var/www/certbot certbot/certbot renew --webroot  -w /var/www/certbot --quiet
 
 EXIT_CODE=$?
 
