@@ -11,6 +11,8 @@ services:
     volumes:
       # 数据库数据持久化
       - xmxt_dist_data_mariadb:/var/lib/mysql
+      - ./volumes/databases:/var/databases
+      - ./backup_db.sh:/usr/bin/backup_db.sh
     environment:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
       - MYSQL_DATABASE=${DATABASE_NAME}
