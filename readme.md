@@ -12,8 +12,9 @@
 
 ### 通用配置
 
-1. 私有仓库配置。将.env.pivate.reg.example文件复制一份，并命名为.env.private.reg,并将私有仓库的重要信息填写进去。
-2. 重要运行参数配置。将.env.example文件复制一份，并命名为.env,并把重要参数填写进去。
+1. 重要运行参数配置文件.env。将.env.example文件复制一份，并命名为.env,并把重要参数填写进去。
+2. 私有仓库登录信息配置文件.env.private.reg。将.env.pivate.reg.example文件复制一份，并命名为.env.private.reg,并将私有仓库的重要信息填写进去。
+
 
 ### https配置和证书申请
 
@@ -22,16 +23,17 @@
 * 将.env.https.example文件复制一份，并命名为.env.https,并把重要参数填写进去。
 * 将.nginx-https.conf.example文件复制一份，并命名为.nginx-https.conf,并把内部的域名改一下填写进去。
 
-2. 申请证书。运行 https.sh 脚本，将申请到的证书保存在到 volumes/letscncrypt 目录下。
 
 ## 启动方式
 
-在终端运行 start.sh 脚本。脚本接受一个参数作为拟启动的镜像的tag，如果没有参数，则默认为latest。本脚本默认拉取的镜像名称为xmxt_mariadb_dist和xmxt_nginx_dist。
+### 首次启动
+
+首次启动的话，将从私有仓库下载镜像。在终端运行 start.sh 脚本。该脚本接受1个参数作为拟启动的镜像的tag，如果没有参数，则默认为latest。本脚本默认拉取的镜像名称为xmxt_mariadb_dist和xmxt_nginx_dist。
 
 ## 主要文件功能介绍
 
-1. start_dist.sh: 启动脚本，接受一个参数作为镜像的tag，如果没有参数，则默认为latest。
-2. docker-compose.yml: docker-compose配置文件，定义了启动的容器。
-3. volumes: 存放映射的目录。
+1. start.sh: 启动脚本，接受一个参数作为镜像的tag，如果没有参数，则默认为latest。
+2. compose.yaml: docker-compose配置文件，定义了启动的容器、环境变量、目录映射和启动参数。
+3. volumes: 存放系统运行时产生数据的目录。
 4. .env.example: 配置文件模板，需要根据实际情况填写。
 5. .env.private.reg.example: 私有仓库配置文件模板，需要根据实际情况填写。
