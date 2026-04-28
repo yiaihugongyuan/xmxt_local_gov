@@ -36,7 +36,6 @@ echo -e "${PURPLE}╚═══════════════════�
 # -------------------------- 1. 配置路径 --------------------------
 docker_dir=""
 common_env_file="${docker_dir}.env"
-dist_env_file="${docker_dir}.env.dist"
 private_reg_env_file="${docker_dir}.env.private.reg"
 compose_file="${docker_dir}compose.yaml"
 https_env_file="${docker_dir}.env.https"
@@ -56,7 +55,6 @@ check_file() {
 }
 
 check_file "$common_env_file"
-check_file "$dist_env_file"
 check_file "$compose_file"
 
 echo -e "${GREEN}✅ 配置文件检查通过${NC}"

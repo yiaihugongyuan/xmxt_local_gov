@@ -22,11 +22,11 @@ cd "$script_dir" || exit 1
 
 # 从命令行参数获取 tag，如果没有则默认为 latest
 TAG=${1:-latest}
-# 预置配置
+# 预置配置，是否申请 https 证书
 https_choice='n'
 
 echo -e "${PURPLE}╔════════════════════════════════════════════════════════════════════════╗"
-echo -e "${PURPLE}║                ${CYAN}开始安装项目管理系统${PURPLE}                     ║"
+echo -e "${PURPLE}║                       ${CYAN}招商引资项目管理系统安装程序${PURPLE}                     ║"
 echo -e "${PURPLE}╚════════════════════════════════════════════════════════════════════════╝${NC}"
 
 # -------------------------- 1. 配置路径 --------------------------
@@ -80,7 +80,7 @@ create_and_set_dir "./volumes"
 echo -e "${GREEN}✅ 宿主机目录初始化完成${NC}"
 
 # -------------------------- 5. https 证书申请 --------------------------
-echo -e "${BLUE}[4/12] HTTPS 配置...${NC}"
+echo -e "${BLUE}[4/12] HTTPS 证书配置...${NC}"
 # 询问用户是否启用 HTTPS
 read -p "是否申请HTTPS证书？(y/n) (默认 n): " https_choice
 if [[ "$https_choice" =~ ^[Yy]$ ]]; then
@@ -102,68 +102,57 @@ if [[ "$https_choice" =~ ^[Yy]$ ]]; then
     echo -e "${RED}❌ 错误：HTTPS 配置文件 $https_env_file 不存在${NC}"
     exit 1
   fi
-
-
-
-    
-    echo -e "${BLUE}[HTTPS] 正在通过临时 Nginx 容器申请证书...${NC}"
-    
-    # 确保存放验证文件的目录存在
-    mkdir -p ./volumes/www-vol/.well-known/acme-challenge
-    chmod -R 777 ./volumes/www-vol
-
-    # --- 步骤 A: 临时启动 Nginx 容器 ---
-    # 使用 nginx-cert.conf，映射 80 端口和验证目录
-    TEMP_NGINX_NAME="temp-certbot-nginx"
-    
-    # 先停止可能存在的同名临时容器
-    docker stop $TEMP_NGINX_NAME 2>/dev/null || true
-    docker rm $TEMP_NGINX_NAME 2>/dev/null || true
-
-    echo -e "${CYAN}-> 启动临时 Nginx 用于验证...${NC}"
-    docker run -d --name $TEMP_NGINX_NAME \
-      -p 80:80 \
-      -v "$(pwd)/nginx-cert.conf:/etc/nginx/nginx.conf:ro" \
-      -v "$(pwd)/volumes/www-vol:/var/www/certbot" \
-      nginx:alpine
-
-    # 等待 Nginx 启动
-    sleep 2
-    
-    # 检查临时容器是否正常运行
-    if ! docker ps | grep -q $TEMP_NGINX_NAME; then
-      echo -e "${RED}❌ 临时 Nginx 启动失败，请检查日志: docker logs $TEMP_NGINX_NAME${NC}"
-      exit 1
-    fi
-
-    # --- 步骤 B: 运行 Certbot (Webroot 模式) ---
-    echo -e "${CYAN}-> 正在请求 Let's Encrypt 证书...${NC}"
-    docker run -it --rm \
-      -v ./volumes/letsencrypt:/etc/letsencrypt \
-      -v ./volumes/www-vol:/var/www/certbot \
-      certbot/certbot certonly --webroot \
-      -w /var/www/certbot \
-      -d ${DOMAIN_NAME} \
-      --email ${DOMAIN_EMAIL} \
-      --agree-tos \
-      --non-interactive # 加上非交互模式，避免脚本卡住
-
-    CERTBOT_EXIT_CODE=$?
-
-    # --- 步骤 C: 清理临时 Nginx 容器 ---
-    echo -e "${CYAN}-> 清理临时 Nginx 容器...${NC}"
-    docker stop $TEMP_NGINX_NAME
-    docker rm $TEMP_NGINX_NAME
-
-    if [ $CERTBOT_EXIT_CODE -ne 0 ]; then
-      echo -e "${RED}❌ 证书申请失败！${NC}"
-      echo -e "${YELLOW}提示：请检查域名解析是否正确指向本机，以及防火墙是否开放 80 端口。${NC}"
-      exit 1
-    fi
-    
-    echo -e "${GREEN}✅ 证书申请成功！${NC}"
-fi
-  # 3. 验证证书文件是否存在 (无论是新申请的还是旧的)
+  
+  echo -e "${BLUE}[HTTPS] 正在通过临时 Nginx 容器申请证书...${NC}"
+  
+  # 确保存放验证文件的目录存在
+  mkdir -p ./volumes/www-vol/.well-known/acme-challenge
+  chmod -R 777 ./volumes/www-vol
+  # --- 步骤 A: 临时启动 Nginx 容器 ---
+  # 使用 nginx-cert.conf，映射 80 端口和验证目录
+  TEMP_NGINX_NAME="temp-certbot-nginx"
+  
+  # 先停止可能存在的同名临时容器
+  docker stop $TEMP_NGINX_NAME 2>/dev/null || true
+  docker rm $TEMP_NGINX_NAME 2>/dev/null || true
+  echo -e "${CYAN}-> 启动临时 Nginx 用于验证...${NC}"
+  docker run -d --name $TEMP_NGINX_NAME \
+    -p 80:80 \
+    -v "$(pwd)/nginx-cert.conf:/etc/nginx/nginx.conf:ro" \
+    -v "$(pwd)/volumes/www-vol:/var/www/certbot" \
+    nginx:alpine
+  # 等待 Nginx 启动
+  sleep 2
+  
+  # 检查临时容器是否正常运行
+  if ! docker ps | grep -q $TEMP_NGINX_NAME; then
+    echo -e "${RED}❌ 临时 Nginx 启动失败，请检查日志: docker logs $TEMP_NGINX_NAME${NC}"
+    exit 1
+  fi
+  # --- 步骤 B: 运行 Certbot (Webroot 模式) ---
+  echo -e "${CYAN}-> 正在请求 Let's Encrypt 证书...${NC}"
+  docker run -it --rm \
+    -v ./volumes/letsencrypt:/etc/letsencrypt \
+    -v ./volumes/www-vol:/var/www/certbot \
+    certbot/certbot certonly --webroot \
+    -w /var/www/certbot \
+    -d ${DOMAIN_NAME} \
+    --email ${DOMAIN_EMAIL} \
+    --agree-tos \
+    --non-interactive # 加上非交互模式，避免脚本卡住
+  CERTBOT_EXIT_CODE=$?
+  # --- 步骤 C: 清理临时 Nginx 容器 ---
+  echo -e "${CYAN}-> 清理临时 Nginx 容器...${NC}"
+  docker stop $TEMP_NGINX_NAME
+  docker rm $TEMP_NGINX_NAME
+  if [ $CERTBOT_EXIT_CODE -ne 0 ]; then
+    echo -e "${RED}❌ 证书申请失败！${NC}"
+    echo -e "${YELLOW}提示：请检查域名解析是否正确指向本机，以及防火墙是否开放 80 端口。${NC}"
+    exit 1
+  fi
+  
+  echo -e "${GREEN}✅ 证书申请成功！${NC}"
+  #3. 验证证书文件是否存在 (无论是新申请的还是旧的)
   https_perm_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/fullchain.pem'
   https_key_file='./volumes/letsencrypt/live/'${DOMAIN_NAME}'/privkey.pem'
   
@@ -177,7 +166,36 @@ fi
   chmod +x renewhttps.sh
 fi
 # -------------------------- 6. 清理旧镜像 --------------------------
+# 询问用户是否清理旧镜像
+read -p "是否清理旧镜像？(y/n) (默认 n): " cleanup_choice
+if [[ "$cleanup_choice" =~ ^[Yy]$ ]]; then 
+  echo -e "${BLUE}[8/12] 正在清理旧容器和镜像...${NC}"
+  
+  # 1. 停止并删除所有名称以 xmxt_ 开头的容器
+  # 使用 docker ps -aq --filter "name=xmxt_" 可以直接获取容器ID列表，更安全
+  CONTAINERS=$(docker ps -aq --filter "name=xmxt_")
+  
+  if [ -n "$CONTAINERS" ]; then
+    echo -e "${CYAN}-> 停止旧容器...${NC}"
+    docker stop $CONTAINERS 2>/dev/null || true
+    
+    echo -e "${CYAN}-> 删除旧容器...${NC}"
+    docker rm -f $CONTAINERS 2>/dev/null || true
+  else
+    echo -e "${GREEN}✅ 未发现需要清理的旧容器${NC}"
+  fi
 
+  # 2. 删除本地构建的 xmxt_ 开头的镜像
+  IMAGES=$(docker images --format "{{.ID}} {{.Repository}}" | grep "xmxt_" | awk '{print $1}')
+  
+  if [ -n "$IMAGES" ]; then
+    echo -e "${CYAN}-> 删除旧镜像...${NC}"
+    docker rmi -f $IMAGES 2>/dev/null || true
+    echo -e "${GREEN}✅ 旧镜像清理完成${NC}"
+  else
+    echo -e "${GREEN}✅ 未发现需要清理的旧镜像${NC}"
+  fi
+fi
 exit
 # -------------------------- 7. 下载镜像 (核心逻辑) --------------------------
 
