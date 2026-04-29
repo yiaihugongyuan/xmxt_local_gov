@@ -196,7 +196,7 @@ if [[ "$cleanup_choice" =~ ^[Yy]$ ]]; then
     echo -e "${GREEN}✅ 未发现需要清理的旧镜像${NC}"
   fi
 fi
-exit
+
 # -------------------------- 7. 下载镜像 (核心逻辑) --------------------------
 
 echo -e "${BLUE}[7/12] 正在加载私有仓库配置...${NC}"
@@ -227,14 +227,14 @@ else
   exit 1
 fi
 # 拼接镜像完整名称
-xmxt_mariadb_image="${REGISTRY_URL}/${REGISTRY_PROJECT}/${xmxt_mariadb_image}"
-xmxt_nginx_image="${REGISTRY_URL}/${REGISTRY_PROJECT}/${xmxt_nginx_image}"
+export xmxt_mariadb_image="${REGISTRY_URL}/${REGISTRY_PROJECT}/${xmxt_mariadb_image}"
+export xmxt_nginx_image="${REGISTRY_URL}/${REGISTRY_PROJECT}/${xmxt_nginx_image}"
 
 echo -e "${BLUE}MariaDB 镜像: ${xmxt_mariadb_image}${NC}"
 echo -e "${BLUE}Nginx 镜像: ${xmxt_nginx_image}${NC}"
 # 拉取镜像
 echo -e "${BLUE}[9/12] 正在从私服拉取镜像...${NC}"
-if docker compose  --env-file "$common_env_file" --env-file "$dist_env_file" pull; then
+if docker pull "$xmxt_mariadb_image" && docker pull "$xmxt_nginx_image"; then
   echo -e "${GREEN}✅ 镜像拉取成功${NC}"
 else
   echo -e "${RED}❌ 镜像拉取失败！请检查网络或镜像标签是否正确。${NC}"
