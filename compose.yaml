@@ -56,7 +56,6 @@ services:
       - ADMIN_EMAIL_AUTH_CODE=${ADMIN_EMAIL_AUTH_CODE}
       - LOG_SEND_MAIL=${LOG_SEND_MAIL}
       - TZ=${TZ}
-      - HOST_NAME=${HOST_NAME}
     volumes:
       # 将nginx配置文件采用挂载的方式，方便动态修改
       - ./${nginx_conf}:/etc/nginx/nginx.conf
