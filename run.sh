@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ==============================================================================
-# 生产环境安装脚本 (Start Dist)
+# 生产环境启动脚本 (Start Dist)
 # 功能：加载 compose-dist.up.yaml 及脱敏 env 文件启动容器
 # ==============================================================================
 
@@ -36,14 +36,13 @@ echo -e "${PURPLE}╚═══════════════════�
 # -------------------------- 1. 配置路径 --------------------------
 docker_dir=""
 common_env_file="${docker_dir}.env"
-private_reg_env_file="${docker_dir}.env.private.reg"
 compose_file="${docker_dir}compose.yaml"
 https_env_file="${docker_dir}.env.https"
 
 # --------------------------- 2. 镜像配置 --------------------------
 # 默认使用本地镜像
-xmxt_mariadb_image="xmxt_mariadb_dist:${TAG}"
-xmxt_nginx_image="xmxt_nginx_dist:${TAG}"
+export xmxt_mariadb_image="xmxt_mariadb_dist:${TAG}"
+export xmxt_nginx_image="xmxt_nginx_dist:${TAG}"
 # -------------------------- 3. 前置检查 --------------------------
 echo -e "${BLUE}[1/12] 检查配置文件...${NC}"
 
@@ -218,90 +217,17 @@ fi
 # 将配置文件路径暴露出来，供 compose 文件使用
 export nginx_conf
 
-
-# -------------------------- 7. 下载镜像 (核心逻辑) --------------------------
-echo -e "${BLUE}[5/12] 镜像管理...${NC}"
-echo -e "\n${PURPLE}请选择镜像来源模式：${NC}"
-echo -e "${YELLOW}  1) 本地构建 (Local Build)${NC} - 使用本机已构建的镜像"
-echo -e "${YELLOW}  2) 私有仓库 (Private Registry)${NC} - 从私服拉取最新镜像"
-read -p "请输入选项 [1/2] (默认为 1): " image_mode_choice
-
-USE_REGISTRY=false
-
-if [ "$image_mode_choice" = "2" ]; then
-  USE_REGISTRY=true
-  echo -e "${BLUE}[7/12] 正在加载私有仓库配置...${NC}"
-  
-  if [ ! -f "$private_reg_env_file" ]; then
-    echo -e "${RED}❌ 错误：未找到私有仓库配置文件 ${private_reg_env_file}${NC}"
-    exit 1
-  fi
-
-  # 加载私服配置
-  while IFS='=' read -r key value || [ -n "$key" ]; do
-    [[ "$key" =~ ^[[:space:]]*# ]] && continue
-    [[ -z "$key" ]] && continue
-    key=$(echo "$key" | xargs)
-    value=$(echo "$value" | xargs)
-    value="${value%\"}"; value="${value#\"}"; value="${value%\'}"; value="${value#\'}"
-    if [ -n "$key" ] && [ -n "$value" ]; then
-      export "$key"="$value"
-    fi
-  done < <(cat "$private_reg_env_file" | tr -d '\r')
-
-  if [ -z "$REGISTRY_URL" ] || [ -z "$REGISTRY_USER" ] || [ -z "$REGISTRY_PASS" ] || [ -z "$REGISTRY_PROJECT" ]; then
-    echo -e "${RED}❌ 错误：私服配置不完整 (需 REGISTRY_URL, USER, PASS,PROJECT)${NC}"
-    exit 1
-  fi
-
-  echo -e "${GREEN}✅ 私服配置加载成功: ${REGISTRY_URL}${NC}"
-  echo -e "${GREEN}✅ 私服配置: ${REGISTRY_URL}${NC}"
-
-  # 登录私服
-  echo -e "${BLUE}[8/12] 正在登录私有仓库...${NC}"
-  if echo "$REGISTRY_PASS" | docker login "$REGISTRY_URL" -u "$REGISTRY_USER" --password-stdin > /dev/null 2>&1; then
-    echo -e "${GREEN}✅ 登录成功${NC}"
-  else
-    echo -e "${RED}❌ 登录失败，请检查账号密码${NC}"
-    exit 1
-  fi
-  # 拼接镜像完整名称
-  xmxt_mariadb_image="${REGISTRY_URL}/${REGISTRY_PROJECT}/${xmxt_mariadb_image}"
-  xmxt_nginx_image="${REGISTRY_URL}/${REGISTRY_PROJECT}/${xmxt_nginx_image}"
-  # 将镜像名称暴露出来，供 compose 文件使用
-  export xmxt_nginx_image
-  export xmxt_mariadb_image
-  export nginx_conf
-  echo -e "${BLUE}MariaDB 镜像: ${xmxt_mariadb_image}${NC}"
-  echo -e "${BLUE}Nginx 镜像: ${xmxt_nginx_image}${NC}"
-  # 拉取镜像
-  echo -e "${BLUE}[9/12] 正在从私服拉取镜像...${NC}"
-  if docker compose  --env-file "$common_env_file" --env-file "$dist_env_file" pull; then
-    echo -e "${GREEN}✅ 镜像拉取成功${NC}"
-  else
-    echo -e "${RED}❌ 镜像拉取失败！请检查网络或镜像标签是否正确。${NC}"
-    read -p "是否继续使用本地可能存在的旧镜像尝试启动？(y/n): " force_start
-    if [[ ! "$force_start" =~ ^[Yy]$ ]]; then
-      exit 1
-    fi
-  fi
-else
-  echo -e "${BLUE}[10/12] 已选择使用本地镜像，跳过拉取步骤。${NC}"
-fi
-# 将镜像名称暴露出来，供 compose 文件使用
-export xmxt_nginx_image
-export xmxt_mariadb_image
 # -------------------------- 8. 启动服务 --------------------------
 echo -e "${BLUE}[11/12] 正在停止旧服务并清理...${NC}"
 # 优雅停止旧容器，避免端口冲突
-docker compose  --env-file "$common_env_file" --env-file "$dist_env_file" down --remove-orphans 2>/dev/null || true
+docker compose  --env-file "$common_env_file" down --remove-orphans 2>/dev/null || true
 
 echo -e "${BLUE}[12/12] 正在启动 Docker 服务...${NC}"
 echo -e "${CYAN}Compose 文件: ${compose_file}${NC}"
-echo -e "${CYAN}环境变量: ${common_env_file}, ${dist_env_file}${NC}"
+echo -e "${CYAN}环境变量: ${common_env_file}${NC}"
 
 # 执行启动命令
-docker compose  --env-file "$common_env_file" --env-file "$dist_env_file" up -d
+docker compose  --env-file "$common_env_file"  up -d
 
 if [ $? -eq 0 ]; then
   echo -e "${GREEN}✅ 服务启动成功！${NC}"
