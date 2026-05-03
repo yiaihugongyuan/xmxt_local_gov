@@ -39,7 +39,7 @@ https_env_file="${docker_dir}.env.https"
 xmxt_mariadb_image="xmxt_mariadb_dist:${TAG}"
 xmxt_nginx_image="xmxt_nginx_dist:${TAG}"
 # -------------------------- 3. 前置检查 --------------------------
-echo -e "${BLUE}[1/12] 检查配置文件...${NC}"
+echo -e "${BLUE}[1] 检查配置文件...${NC}"
 
 check_file() {
   if [ ! -f "$1" ]; then
@@ -74,13 +74,13 @@ create_and_set_dir() {
 }
 
 # -------------------------- 4. 初始化环境 --------------------------
-echo -e "${BLUE}[2/12] 在宿主机上初始化目录映射所需要的目录...${NC}"
+echo -e "${BLUE}[2] 在宿主机上初始化目录映射所需要的目录...${NC}"
 
 create_and_set_dir "./volumes"
 echo -e "${GREEN}✅ 宿主机目录初始化完成${NC}"
 
 # -------------------------- 5. https 证书申请 --------------------------
-echo -e "${BLUE}[4/12] HTTPS 证书配置...${NC}"
+echo -e "${BLUE}[3] HTTPS 证书配置...${NC}"
 # 询问用户是否启用 HTTPS
 read -p "是否申请HTTPS证书？(y/n) (默认 n): " https_choice
 if [[ "$https_choice" =~ ^[Yy]$ ]]; then
@@ -169,7 +169,7 @@ fi
 # 询问用户是否清理旧镜像
 read -p "是否清理旧镜像？(y/n) (默认 n): " cleanup_choice
 if [[ "$cleanup_choice" =~ ^[Yy]$ ]]; then 
-  echo -e "${BLUE}[8/12] 正在清理旧容器和镜像...${NC}"
+  echo -e "${BLUE}[4] 正在清理旧容器和镜像...${NC}"
   
   # 1. 停止并删除所有名称以 xmxt_ 开头的容器
   # 使用 docker ps -aq --filter "name=xmxt_" 可以直接获取容器ID列表，更安全
@@ -199,7 +199,7 @@ fi
 
 # -------------------------- 7. 下载镜像 (核心逻辑) --------------------------
 
-echo -e "${BLUE}[7/12] 正在加载私有仓库配置...${NC}"
+echo -e "${BLUE}[5] 正在加载私有仓库配置...${NC}"
 
 # 加载私服配置
 while IFS='=' read -r key value || [ -n "$key" ]; do
@@ -219,7 +219,7 @@ fi
 echo -e "${GREEN}✅ 私服配置加载成功: ${REGISTRY_URL}${NC}"
 echo -e "${GREEN}✅ 私服配置: ${REGISTRY_URL}${NC}"
 # 登录私服
-echo -e "${BLUE}[8/12] 正在登录私有仓库...${NC}"
+echo -e "${BLUE}[6] 正在登录私有仓库...${NC}"
 if echo "$REGISTRY_PASS" | docker login "$REGISTRY_URL" -u "$REGISTRY_USER" --password-stdin > /dev/null 2>&1; then
   echo -e "${GREEN}✅ 登录成功${NC}"
 else
@@ -233,7 +233,7 @@ export xmxt_nginx_image="${REGISTRY_URL}/${REGISTRY_PROJECT}/${xmxt_nginx_image}
 echo -e "${BLUE}MariaDB 镜像: ${xmxt_mariadb_image}${NC}"
 echo -e "${BLUE}Nginx 镜像: ${xmxt_nginx_image}${NC}"
 # 拉取镜像
-echo -e "${BLUE}[9/12] 正在从私服拉取镜像...${NC}"
+echo -e "${BLUE}[7] 正在从私服拉取镜像...${NC}"
 if docker pull "$xmxt_mariadb_image" && docker pull "$xmxt_nginx_image"; then
   echo -e "${GREEN}✅ 镜像拉取成功，请运行run.sh ${TAG} 脚本来启动服务。${NC}"
 else
