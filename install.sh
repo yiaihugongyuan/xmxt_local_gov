@@ -235,7 +235,7 @@ echo -e "${BLUE}Nginx 镜像: ${xmxt_nginx_image}${NC}"
 # 拉取镜像
 echo -e "${BLUE}[9/12] 正在从私服拉取镜像...${NC}"
 if docker pull "$xmxt_mariadb_image" && docker pull "$xmxt_nginx_image"; then
-  echo -e "${GREEN}✅ 镜像拉取成功，请运行run.sh 脚本来启动服务。${NC}"
+  echo -e "${GREEN}✅ 镜像拉取成功，请运行run.sh ${TAG} 脚本来启动服务。${NC}"
 else
   echo -e "${RED}❌ 镜像拉取失败！请检查网络或镜像标签是否正确。${NC}"
   exit 1
