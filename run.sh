@@ -30,7 +30,7 @@ nginx_https_conf='nginx-https.conf';
 nginx_conf=$nginx_dist_conf;
 
 echo -e "${PURPLE}╔════════════════════════════════════════════════════════════════════════╗"
-echo -e "${PURPLE}║                ${CYAN}开始安装项目管理系统${PURPLE}                     ║"
+echo -e "${PURPLE}║                ${CYAN}开始启动招商项目管理系统${PURPLE}                     ║"
 echo -e "${PURPLE}╚════════════════════════════════════════════════════════════════════════╝${NC}"
 
 # -------------------------- 1. 配置路径 --------------------------
@@ -38,13 +38,15 @@ docker_dir=""
 common_env_file="${docker_dir}.env"
 compose_file="${docker_dir}compose.yaml"
 https_env_file="${docker_dir}.env.https"
+private_reg_env_file="${docker_dir}.env.private.reg"
 
 # --------------------------- 2. 镜像配置 --------------------------
 # 默认使用本地镜像
 export xmxt_mariadb_image="xmxt_mariadb_dist:${TAG}"
 export xmxt_nginx_image="xmxt_nginx_dist:${TAG}"
+
 # -------------------------- 3. 前置检查 --------------------------
-echo -e "${BLUE}[1/12] 检查配置文件...${NC}"
+echo -e "${BLUE}[1] 检查配置文件...${NC}"
 
 check_file() {
   if [ ! -f "$1" ]; then
@@ -55,6 +57,7 @@ check_file() {
 
 check_file "$common_env_file"
 check_file "$compose_file"
+check_file "$private_reg_env_file"
 
 echo -e "${GREEN}✅ 配置文件检查通过${NC}"
 
@@ -78,13 +81,13 @@ create_and_set_dir() {
 }
 
 # -------------------------- 4. 初始化环境 --------------------------
-echo -e "${BLUE}[2/12] 在宿主机上初始化目录映射所需要的目录...${NC}"
+echo -e "${BLUE}[2] 在宿主机上初始化目录映射所需要的目录...${NC}"
 
 create_and_set_dir "./volumes"
 echo -e "${GREEN}✅ 宿主机目录初始化完成${NC}"
 
 # -------------------------- 5. 端口配置 (可选) --------------------------
-echo -e "${BLUE}[3/12] 服务端口配置...${NC}"
+echo -e "${BLUE}[3] 服务端口配置...${NC}"
 SERVICE_PORT=80
 read -p "服务默认端口为 ${SERVICE_PORT}，是否保留？(直接回车保留，否则输入新端口): " input_port
 
@@ -112,7 +115,7 @@ export SERVICE_PORT
 echo -e "${BLUE}服务将暴露在端口: ${YELLOW}${SERVICE_PORT}${NC}"
 
 # -------------------------- 6. https 配置 (可选) --------------------------
-echo -e "${BLUE}[4/12] HTTPS 配置...${NC}"
+echo -e "${BLUE}[4] HTTPS 配置...${NC}"
 # 询问用户是否启用 HTTPS
 read -p "是否启用 HTTPS？(y/n) (默认 n): " https_choice
 if [[ "$https_choice" =~ ^[Yy]$ ]]; then
@@ -216,16 +219,94 @@ fi
 
 # 将配置文件路径暴露出来，供 compose 文件使用
 export nginx_conf
+# -------------------------- 7. 选择镜像 (核心逻辑) --------------------------
 
-# -------------------------- 8. 启动服务 --------------------------
-echo -e "${BLUE}[11/12] 正在停止旧服务并清理...${NC}"
+echo -e "${BLUE}[7] 正在加载私有仓库配置...${NC}"
+
+# 加载私服配置
+while IFS='=' read -r key value || [ -n "$key" ]; do
+  [[ "$key" =~ ^[[:space:]]*# ]] && continue
+  [[ -z "$key" ]] && continue
+  key=$(echo "$key" | xargs)
+  value=$(echo "$value" | xargs)
+  value="${value%\"}"; value="${value#\"}"; value="${value%\'}"; value="${value#\'}"
+  if [ -n "$key" ] && [ -n "$value" ]; then
+    export "$key"="$value"
+  fi
+done < <(cat "$private_reg_env_file" | tr -d '\r')
+if [ -z "$REGISTRY_URL" ] || [ -z "$REGISTRY_USER" ] || [ -z "$REGISTRY_PASS" ] || [ -z "$REGISTRY_PROJECT" ]; then
+  echo -e "${RED}❌ 错误：私服配置不完整 (需 REGISTRY_URL, USER, PASS,PROJECT)${NC}"
+  exit 1
+fi
+echo -e "${GREEN}✅ 私服配置加载成功: ${REGISTRY_URL}${NC}"
+
+# 拼接镜像完整名称
+export xmxt_mariadb_image="${REGISTRY_URL}/${REGISTRY_PROJECT}/${xmxt_mariadb_image}"
+export xmxt_nginx_image="${REGISTRY_URL}/${REGISTRY_PROJECT}/${xmxt_nginx_image}"
+echo -e "${BLUE}MariaDB 镜像: ${xmxt_mariadb_image}${NC}"
+echo -e "${BLUE}Nginx 镜像: ${xmxt_nginx_image}${NC}"
+# 只要有一个镜像不存在，则尝试从私服拉取镜像
+# 检查任一镜像是否不存在
+# 使用 --format 确保匹配格式一致，-F 表示固定字符串匹配，-x 表示整行匹配
+MARIADB_EXISTS=$(docker images --format "{{.Repository}}:{{.Tag}}" | grep -Fx "${xmxt_mariadb_image}" || true)
+NGINX_EXISTS=$(docker images --format "{{.Repository}}:{{.Tag}}" | grep -Fx "${xmxt_nginx_image}" || true)
+if [ -z "$MARIADB_EXISTS" ] || [ -z "$NGINX_EXISTS" ]; then
+  # 询问用户是否从私服拉取镜像？
+  read -p "部分镜像不存在，是否从私服拉取镜像？(y/n) (默认 n): " pull_choice
+  # 如果回答否，则退出
+  if [[ "$pull_choice" =~ ^[Yy]$ ]]; then
+    echo -e "${YELLOW}提示：将尝试从私服拉取镜像...${NC}"
+  else
+    echo -e "${RED}❌ 错误：请手动拉取镜像并重新运行脚本。${NC}"
+    exit 1
+  fi
+
+
+  # 登录私服
+  echo -e "${BLUE}[8] 正在登录私有仓库...${NC}"
+  if echo "$REGISTRY_PASS" | docker login "$REGISTRY_URL" -u "$REGISTRY_USER" --password-stdin > /dev/null 2>&1; then
+    echo -e "${GREEN}✅ 登录成功${NC}"
+  else
+    echo -e "${RED}❌ 登录失败，请检查账号密码${NC}"
+    exit 1
+  fi
+
+  if [ -z "$MARIADB_EXISTS" ]; then
+    if docker pull "${xmxt_mariadb_image}"; then
+      echo -e "${GREEN}✅ ${xmxt_mariadb_image}拉取成功${NC}"
+    else
+      echo -e "${RED}❌ ${xmxt_mariadb_image}拉取失败！请检查网络或镜像标签是否正确。${NC}"
+      exit 1
+    fi
+  fi
+  if [ -z "$NGINX_EXISTS" ]; then
+    if docker pull "${xmxt_nginx_image}"; then
+      echo -e "${GREEN}✅ ${xmxt_nginx_image}拉取成功${NC}"
+    else
+      echo -e "${RED}❌ ${xmxt_nginx_image}拉取失败！请检查网络或镜像标签是否正确。${NC}"
+      exit 1
+    fi
+  fi
+  # 拉取镜像
+  echo -e "${BLUE}[9] 正在从私服拉取镜像...${NC}"
+  if docker pull "$xmxt_mariadb_image" && docker pull "$xmxt_nginx_image"; then
+    echo -e "${GREEN}✅ 镜像拉取成功${NC}"
+  else
+    echo -e "${RED}❌ 镜像拉取失败！请检查网络或镜像标签是否正确。${NC}"
+    exit 1
+  fi
+fi
+# -------------------------- 8. 清理旧服务 --------------------------
+echo -e "${BLUE}[10] 正在停止旧服务并清理...${NC}"
 # 优雅停止旧容器，避免端口冲突
 docker compose  --env-file "$common_env_file" down --remove-orphans 2>/dev/null || true
 
-echo -e "${BLUE}[12/12] 正在启动 Docker 服务...${NC}"
+# -------------------------- 9. 启动服务 --------------------------
+
+echo -e "${BLUE}[11/9] 正在启动 Docker 服务...${NC}"
 echo -e "${CYAN}Compose 文件: ${compose_file}${NC}"
 echo -e "${CYAN}环境变量: ${common_env_file}${NC}"
-
+echo -e "${CYAN}Nginx配置文件: ${nginx_conf}${NC}"
 # 执行启动命令
 docker compose  --env-file "$common_env_file"  up -d
 
@@ -236,7 +317,7 @@ else
   exit 1
 fi
 
-# -------------------------- 7. 状态展示 --------------------------
+# -------------------------- 10. 状态展示 --------------------------
 echo -e "\n${BLUE}服务状态：${NC}"
 echo -e "------------------------------------------------------------"
 docker compose  ps
