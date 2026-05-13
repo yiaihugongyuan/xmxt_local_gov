@@ -235,8 +235,14 @@ echo -e "${BLUE}Nginx 镜像: ${xmxt_nginx_image}${NC}"
 # 拉取镜像
 echo -e "${BLUE}[7] 正在从私服拉取镜像...${NC}"
 if docker pull "$xmxt_mariadb_image" && docker pull "$xmxt_nginx_image"; then
-  echo -e "${GREEN}✅ 镜像拉取成功，请运行run.sh ${TAG} 脚本来启动服务。${NC}"
+  echo -e "${GREEN}✅ 镜像拉取成功。${NC}"
 else
   echo -e "${RED}❌ 镜像拉取失败！请检查网络或镜像标签是否正确。${NC}"
   exit 1
 fi
+# 复制工具
+echo -e "${BLUE}[8] 正在安装附件备份工具...${NC}"
+chmod +x ./atb
+cp ./atb /usr/local/bin/atb
+echo -e "${GREEN}✅ 附件备份工具安装成功！${NC}"
+echo -e "${GREEN}🎉 安装完成！请运行 run.sh ${TAG} 来启动服务。${NC}"
