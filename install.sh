@@ -49,7 +49,6 @@ check_file() {
 }
 
 check_file "$private_reg_env_file"
-check_file "$https_env_file"
 
 
 echo -e "${GREEN}✅ 配置文件检查通过${NC}"
