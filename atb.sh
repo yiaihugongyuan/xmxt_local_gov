@@ -1,5 +1,6 @@
 #!/bin/bash
 
+
 # ===================== 封面输出 =====================
 clear
 echo -e "\033[36m=====================================================\033[0m"
@@ -118,6 +119,8 @@ echo -e "\033[32m✅ 压缩完成：${date_dir}.7z\033[0m"
 # ===================== Git 提交并推送 =====================
 echo -e "\033[34m[9/9] Git 提交并上传到GitHub...\033[0m"
 cd "${BACKUP_DIR}" || exit 1
+git config user.name "Backup Bot"
+git config user.email "backup@localhost"
 git add .
 git commit -m "附件备份 $(date +'%Y-%m-%d %H:%M:%S')"
 
