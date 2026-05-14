@@ -8,6 +8,8 @@ docker exec xmxt_mariadb_dist backup_db.sh
 ctime=`date "+%Y年%m月%d日_%H时%M分%S秒"`
 dbdir="./volumes/database_backups"
 cd $dbdir
+git config user.name "Backup Bot"
+git config user.email "backup@localhost"
 git add .
 git commit -m "备份时间[$ctime]"
 #git push  master
