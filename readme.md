@@ -63,7 +63,7 @@ cd ~/xmxt_docker_dist # 先进入目录
 ./run.sh tag # 启动指定tag的镜像
 ```
 
-### 启动主要流程``````
+### 启动主要流程
 
 1. 从脚本参数中获取镜像tag,如果没有指定，则默认为latest。
 2. 检查配置文件以下配置文件是否存在，如果不存在则报错退出：
@@ -77,3 +77,15 @@ cd ~/xmxt_docker_dist # 先进入目录
    2. 询问是否新申请https证书。如果是，则启动一个临时Nginx容器来申请Let's Encrypt证书。
    3. 验证https证书是否正确安装。就是检查volumes/letsencrypt/live/${domain.com}/fullchain.pem和volumes/letsencrypt/live/${domain.com}/privkey.pem，是否存在，否则报错退出。
    4. 如果https证书配置成功，则为nginx容器启用使用了https服务器的配置文件。
+
+## 配置定时任务
+
+本系统提供了定期备份数据库和上传文件功能。
+
+### 自动备份数据库
+
+该脚本会执行mariadb镜像内的backup_db.sh脚本。该脚本自动导出数据库，并使用7z压缩成.7z文件，存放容器内/var/database_backups目录。这个目录又被映射到volumes/database_backups。
+
+### 自动增量备份上传附件
+
+每天晚上1：00对前一天的目录打包，并保存到一个指定的仓库里。假设现在时刻是2026年8月1日1：00，因为这个时候的头一天日期是2026年7月31日，那么这个程序将会把attachments目录下的day_20260731目录压缩成7z包。

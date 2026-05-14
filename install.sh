@@ -239,9 +239,5 @@ else
   echo -e "${RED}❌ 镜像拉取失败！请检查网络或镜像标签是否正确。${NC}"
   exit 1
 fi
-# 复制工具
-echo -e "${BLUE}[8] 正在安装附件备份工具...${NC}"
-chmod +x ./atb
-cp ./atb /usr/local/bin/atb
-echo -e "${GREEN}✅ 附件备份工具安装成功！${NC}"
+
 echo -e "${GREEN}🎉 安装完成！请运行 run.sh ${TAG} 来启动服务。${NC}"

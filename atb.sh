@@ -10,9 +10,12 @@ echo ""
 sleep 1
 
 # ===================== 变量定义 =====================
-HOME_DIR="$HOME"
-ATTACH_BASE="${HOME_DIR}/xmxt_docker_dist/volumes/attachments"
-BACKUP_DIR="${HOME_DIR}/xmxt_attach_hg_7z"
+# 1. 设置工作目录 (非常重要，Cron 不会默认在脚本所在目录运行)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd -P)"
+cd "$SCRIPT_DIR" || exit 1
+
+ATTACH_BASE="./volumes/attachments"
+BACKUP_DIR="../xmxt_attach_hg_7z"
 PASSWORD="@Tm753951hg"
 
 # ===================== 步骤1：检查附件目录 =====================
